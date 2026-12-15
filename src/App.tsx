@@ -180,14 +180,14 @@ function Hero() {
         </Flex>
 
         <Box className="hero-top" pt={{ initial: "6", sm: "9" }} pb={{ initial: "8", sm: "9" }} style={{ maxWidth: "64rem" }}>
-          <p className="badge reveal"><span className="dot" />Wkrótce otwarcie · Gdynia</p>
+          <p className="badge reveal"><span className="dot" />Wkrótce otwarcie · Trójmiasto</p>
           <Heading as="h1" className="display reveal" mt="5" style={{ ["--d" as string]: "100ms" }}>
             Każdy może zacząć.<br />
             <span className="text-brass">Bez własnych maszyn</span><br />
             i doświadczenia.
           </Heading>
           <Text as="p" size={{ initial: "4", sm: "5" }} mt="5" className="reveal" style={{ ["--d" as string]: "200ms", maxWidth: "42rem", color: "#d6d3d1", lineHeight: 1.6 }}>
-            Otwarty warsztat w Gdyni: maszyny do drewna i metalu, drukarki 3D i instruktorzy, którzy pokażą Ci wszystko od pierwszego cięcia.
+            Otwarty warsztat w Trójmieście: maszyny do drewna i metalu, drukarki 3D i instruktorzy, którzy pokażą Ci wszystko od pierwszego cięcia.
             Mieszkasz w bloku? Spoko. Przestrzeń, narzędzia i wiedzę masz u nas.
           </Text>
           <SignupForm />
@@ -275,13 +275,13 @@ function Footer() {
           <div style={{ display: "grid", gap: "2.5rem", gridTemplateColumns: "repeat(auto-fit, minmax(14rem, 1fr))" }}>
             <Box>
               <Text as="p" className="display" style={{ fontSize: "1.5rem", color: "var(--cream)" }}>Tool<span className="text-brass">Hive</span></Text>
-              <Text as="p" size="2" mt="2" className="muted">Otwarty warsztat dla każdego.<br />Gdynia, Trójmiasto.</Text>
+              <Text as="p" size="2" mt="2" className="muted">Otwarty warsztat dla każdego.<br />Trójmiasto.</Text>
             </Box>
             <Box>
               <Heading as="h2" className="eyebrow muted" style={{ fontFamily: "inherit" }}>Kontakt</Heading>
               <Flex direction="column" gap="1" mt="3">
                 <Link href={`mailto:${CONTACT_EMAIL}`} underline="hover" className="tap">{CONTACT_EMAIL}</Link>
-                <Text className="muted">Gdynia (adres podamy przed otwarciem)</Text>
+                <Text className="muted">Trójmiasto (adres podamy przed otwarciem)</Text>
               </Flex>
             </Box>
             <Box>
