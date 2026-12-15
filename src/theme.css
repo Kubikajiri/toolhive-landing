@@ -19,7 +19,7 @@ html, body { margin: 0; }
   --red-10: var(--spark-600);
   --red-11: var(--spark-600);
   --red-a8: color-mix(in srgb, var(--spark) 60%, transparent);
-  --focus-8: var(--brass);
+  --focus-8: var(--brass-700); /* fokus na jasnym tle: 4.4:1 (wymóg 3:1) */
 
   --color-background: var(--cream);
   --color-panel-solid: #ffffff;
@@ -38,7 +38,8 @@ html, body { margin: 0; }
 }
 
 /* ===== Hero (ciemne) ===== */
-.hero { position: relative; overflow: hidden; background: linear-gradient(135deg, #221f1b, var(--ink) 55%, #0b0a09); color: #e7e5e4; }
+.hero { --focus-8: var(--brass); /* na ciemnym tle jasny mosiądz: 8:1 */
+  position: relative; overflow: hidden; background: linear-gradient(135deg, #221f1b, var(--ink) 55%, #0b0a09); color: #e7e5e4; }
 .hero video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* Film delikatnie oddalony: na komputerze pokazuje cały kadr 16:9 zamiast przybliżenia, dół wtapia się w ciemne tło */
 @media (min-width: 768px) {
@@ -50,7 +51,8 @@ html, body { margin: 0; }
 .hero .grain::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .hero-content { position: relative; z-index: 1; }
-.hero h1 { font-size: clamp(3rem, 11vw, 8.5rem); line-height: .88; color: #fff; }
+/* min(…, 16vh): na telefonie trzymanym poziomo nagłówek nie zajmuje całego ekranu */
+.hero h1 { font-size: clamp(2.5rem, min(11vw, 16vh), 8.5rem); line-height: .88; color: #fff; }
 .text-brass { color: var(--brass); }
 .text-brass-700 { color: var(--brass-700); }
 .text-steel-700 { color: var(--steel-700); }
@@ -61,9 +63,9 @@ html, body { margin: 0; }
 .badge .dot { width: .5rem; height: .5rem; border-radius: 999px; background: var(--brass); }
 
 .hero .rt-TextFieldRoot { --text-field-focus-color: var(--brass); background: rgba(11,10,9,.7); color: #fff;
-  box-shadow: inset 0 0 0 2px #57534e; }
+  box-shadow: inset 0 0 0 2px #78716c; } /* ramka pola 4:1 (wymóg 3:1) */
 .hero .rt-TextFieldInput { color: #fff; }
-.hero .rt-TextFieldInput::placeholder { color: #78716c; }
+.hero .rt-TextFieldInput::placeholder { color: #a8a29e; } /* 7.8:1 */
 .hero .rt-CheckboxRoot { --checkbox-indicator-color: #fff; }
 .hero a { color: inherit; text-decoration-color: var(--brass); }
 .btn-cta { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
@@ -109,3 +111,8 @@ html, body { margin: 0; }
 .social { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid color-mix(in srgb, var(--cream) 20%, transparent); }
 .social:hover { border-color: var(--brass); }
 .eyebrow { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .25em; }
+
+/* ===== Pola dotyku min. 44 px ===== */
+.tap { display: inline-flex; align-items: center; min-height: 44px; }
+/* Niskie ekrany (telefon poziomo): mniej pustego miejsca nad nagłówkiem */
+@media (max-height: 500px) { .hero-top { padding-top: 1.5rem !important; padding-bottom: 2rem !important; } }

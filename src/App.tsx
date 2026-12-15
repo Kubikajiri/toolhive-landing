@@ -1,6 +1,29 @@
 import { useEffect, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
 import { Box, Button, Checkbox, Container, Flex, Heading, Link, Section, Text, TextField } from "@radix-ui/themes";
-import { CONTACT_EMAIL, FORM_FIELD, FORM_URL } from "./config";
+import { CONTACT_EMAIL, FORM_FIELD, FORM_URL, TURNSTILE_SITE_KEY } from "./config";
+
+/* ===== Cloudflare Turnstile ===== */
+type Turnstile = {
+  render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+  reset: (id?: string) => void;
+  remove: (id?: string) => void;
+};
+declare global { interface Window { turnstile?: Turnstile } }
+let turnstileScript: Promise<void> | null = null;
+function loadTurnstile() {
+  turnstileScript ??= new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => { turnstileScript = null; reject(new Error("turnstile")); };
+    document.head.appendChild(s);
+  });
+  return turnstileScript;
+}
+
+/* Wysyłka szybsza niż to od wejścia na stronę = prawie na pewno bot */
+const MIN_FILL_MS = 2500;
 
 /* Ścieżka bazowa strony (inna na GitHub Pages, "/" lokalnie) */
 const BASE = import.meta.env.BASE_URL;
@@ -23,17 +46,45 @@ function SignupForm() {
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const honeypot = useRef<HTMLInputElement>(null);
+  const startedAt = useRef(Date.now());
+  const tsBox = useRef<HTMLDivElement>(null);
+  const tsId = useRef<string | undefined>(undefined);
+  const [token, setToken] = useState("");
+
+  /* Turnstile: zwykle niewidoczny, okienko pojawia się tylko przy podejrzanym ruchu */
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY) return;
+    let cancelled = false;
+    loadTurnstile().then(() => {
+      if (cancelled || !tsBox.current || !window.turnstile) return;
+      tsId.current = window.turnstile.render(tsBox.current, {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: "dark",
+        language: "pl",
+        appearance: "interaction-only",
+        size: "flexible",
+        callback: (t: string) => setToken(t),
+        "expired-callback": () => setToken(""),
+        "error-callback": () => setToken(""),
+      });
+    }).catch(() => {});
+    return () => { cancelled = true; if (tsId.current) window.turnstile?.remove(tsId.current); };
+  }, []);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (honeypot.current?.value) return; // bot
+    if (honeypot.current?.value) { setStatus("done"); return; } // bot: udajemy sukces, nic nie wysyłamy
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setMsg({ text: "Podaj poprawny adres e-mail.", ok: false });
     if (!consent) return setMsg({ text: "Zaznacz zgodę, żebyśmy mogli do Ciebie napisać.", ok: false });
+    if (Date.now() - startedAt.current < MIN_FILL_MS) return setMsg({ text: "Chwileczkę… spróbuj kliknąć jeszcze raz.", ok: false });
+    if (TURNSTILE_SITE_KEY && !token) return setMsg({ text: "Sprawdzamy, czy nie jesteś botem. Spróbuj za chwilę.", ok: false });
 
     setStatus("sending");
     setMsg(null);
     const data = new FormData();
     data.append(FORM_FIELD, email.trim());
+    data.append("_gotcha", honeypot.current?.value ?? ""); // Formspree odrzuca zgłoszenia z wypełnionym _gotcha
+    if (token) data.append("cf-turnstile-response", token); // Formspree weryfikuje token po swojej stronie
     const isGoogle = FORM_URL.includes("docs.google.com");
     try {
       const res = await fetch(FORM_URL, {
@@ -47,6 +98,7 @@ function SignupForm() {
       setMsg({ text: "Dzięki! Napiszemy do Ciebie przed otwarciem.", ok: true });
     } catch {
       setStatus("idle");
+      if (tsId.current) { window.turnstile?.reset(tsId.current); setToken(""); } // token jest jednorazowy
       setMsg({ text: "Ups, nie udało się wysłać. Spróbuj ponownie za chwilę.", ok: false });
     }
   }
@@ -72,9 +124,14 @@ function SignupForm() {
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="2.2" /></svg>
             </Button>
           </Flex>
-          <input ref={honeypot} type="text" name="_gotcha" tabIndex={-1} autoComplete="off" hidden aria-hidden="true" />
+          {/* Pułapka na boty: schowana poza ekranem (nie "hidden", bo boty pomijają ukryte pola) */}
+          <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}>
+            <label htmlFor="website">Zostaw to pole puste</label>
+            <input ref={honeypot} id="website" type="text" name="website" tabIndex={-1} autoComplete="off" />
+          </div>
+          <div ref={tsBox} style={{ marginTop: TURNSTILE_SITE_KEY ? ".75rem" : 0 }} />
           <Text as="label" size="2" mt="4" style={{ display: "flex", gap: ".75rem", alignItems: "flex-start", color: "#a8a29e", cursor: "pointer" }}>
-            <Checkbox size="2" checked={consent} onCheckedChange={(v) => setConsent(v === true)} style={{ marginTop: 2 }} />
+            <Checkbox size="3" checked={consent} onCheckedChange={(v) => setConsent(v === true)} style={{ marginTop: 2 }} />
             <span>
               Zgadzam się na przetwarzanie mojego adresu e-mail przez ToolHive (Gdynia) w celu poinformowania mnie o otwarciu warsztatu.
               Zgodę mogę wycofać w każdej chwili, pisząc na <Link href={`mailto:${CONTACT_EMAIL}`} underline="always">{CONTACT_EMAIL}</Link>.
@@ -105,24 +162,24 @@ function Hero() {
 
   return (
     <header className="hero grain">
-      <video ref={video} poster={`${BASE}assets/web/hero.jpg`} muted loop playsInline preload="none" aria-hidden="true" />
+      <video ref={video} poster={`${BASE}assets/web/hero.jpeg`} muted loop playsInline preload="none" aria-hidden="true" />
       <div className="overlay" aria-hidden="true" />
       <div className="glow" aria-hidden="true" />
 
       <Box className="hero-content" px={{ initial: "5", sm: "6", lg: "8" }}>
         <Flex asChild justify="between" align="center" pt="5">
           <nav>
-            <Link href={BASE} underline="none" className="display" style={{ color: "#fff", fontSize: "1.5rem", display: "flex", alignItems: "center", gap: ".5rem", letterSpacing: ".04em" }}>
+            <Link href={BASE} underline="none" className="display tap" style={{ color: "#fff", fontSize: "1.5rem", display: "flex", alignItems: "center", gap: ".5rem", letterSpacing: ".04em" }}>
               <Logo /> Tool<span className="text-brass">Hive</span>
             </Link>
             <Box display={{ initial: "none", sm: "block" }}>
-              <Link href="#zapis" underline="none" size="2" weight="medium"
+              <Link href="#zapis" underline="none" size="2" weight="medium" className="tap"
                 style={{ color: "#d6d3d1", textTransform: "uppercase", letterSpacing: ".2em" }}>Zapisz się</Link>
             </Box>
           </nav>
         </Flex>
 
-        <Box pt={{ initial: "8", sm: "9" }} pb={{ initial: "8", sm: "9" }} style={{ maxWidth: "64rem" }}>
+        <Box className="hero-top" pt={{ initial: "6", sm: "9" }} pb={{ initial: "8", sm: "9" }} style={{ maxWidth: "64rem" }}>
           <p className="badge reveal"><span className="dot" />Wkrótce otwarcie · Gdynia</p>
           <Heading as="h1" className="display reveal" mt="5" style={{ ["--d" as string]: "100ms" }}>
             Każdy może zacząć.<br />
@@ -223,7 +280,7 @@ function Footer() {
             <Box>
               <Heading as="h2" className="eyebrow muted" style={{ fontFamily: "inherit" }}>Kontakt</Heading>
               <Flex direction="column" gap="1" mt="3">
-                <Link href={`mailto:${CONTACT_EMAIL}`} underline="hover">{CONTACT_EMAIL}</Link>
+                <Link href={`mailto:${CONTACT_EMAIL}`} underline="hover" className="tap">{CONTACT_EMAIL}</Link>
                 <Text className="muted">Gdynia (adres podamy przed otwarciem)</Text>
               </Flex>
             </Box>
