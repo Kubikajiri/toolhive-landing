@@ -83,7 +83,7 @@ function SignupForm() {
       {status === "done" ? (
         <Box p="4" style={{ border: "2px solid var(--brass)", background: "color-mix(in srgb, var(--brass) 10%, transparent)" }}>
           <Text size="4" style={{ color: "#fff" }}>
-            <strong style={{ color: "var(--brass-300)" }}>Prawie gotowe!</strong> Wysłaliśmy Ci maila z linkiem. Kliknij go, a napiszemy, gdy tylko otworzymy drzwi warsztatu.
+            <strong style={{ color: "var(--brass-300)" }}>Jesteś na liście!</strong> Napiszemy, gdy tylko otworzymy drzwi warsztatu.
           </Text>
         </Box>
       ) : (
