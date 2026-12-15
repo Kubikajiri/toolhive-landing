@@ -14,6 +14,6 @@ export const ML_FIELD_UTM_CAMPAIGN = "utm_campaign";
 
 /* Meta Pixel: ID z Meta Events Manager (same cyfry). Ładuje się WYŁĄCZNIE po zgodzie na cookies.
    Pusty = baner cookies się nie pokazuje i nic nie jest śledzone. */
-export const META_PIXEL_ID = "";
+export const META_PIXEL_ID = "1638272217982714";
 
 export const CONTACT_EMAIL = "kontakt@toolhive.pl";
