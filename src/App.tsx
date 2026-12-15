@@ -135,7 +135,7 @@ function SignupForm() {
             <span>
               Zgadzam się na przetwarzanie mojego adresu e-mail przez ToolHive (Gdynia) w celu poinformowania mnie o otwarciu warsztatu.
               Zgodę mogę wycofać w każdej chwili, pisząc na <Link href={`mailto:${CONTACT_EMAIL}`} underline="always">{CONTACT_EMAIL}</Link>.
-              Szczegóły w <Link href={`${BASE}polityka-prywatnosci`} underline="always">polityce prywatności</Link>.
+              Szczegóły w <Link href={`${BASE}polityka-prywatnosci/`} underline="always">polityce prywatności</Link>.
             </span>
           </Text>
         </>
@@ -297,7 +297,7 @@ function Footer() {
             </Box>
           </div>
           <Text as="p" size="1" mt="8" className="muted" style={{ paddingTop: "1.5rem", borderTop: "1px solid color-mix(in srgb, var(--cream) 15%, transparent)" }}>
-            © {new Date().getFullYear()} ToolHive. Wszystkie prawa zastrzeżone.
+            © {new Date().getFullYear()} ToolHive. Wszystkie prawa zastrzeżone. · <Link href={`${BASE}polityka-prywatnosci/`} underline="always" style={{ color: "inherit" }}>Polityka prywatności</Link>
           </Text>
         </Container>
       </footer>

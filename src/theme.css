@@ -1,3 +1,10 @@
+/* Fonty hostowane lokalnie (bez Google Fonts – nie wysyłamy IP odwiedzających do Google) */
+@import "@fontsource/big-shoulders-display/700";
+@import "@fontsource/big-shoulders-display/900";
+@import "@fontsource/space-grotesk/400";
+@import "@fontsource/space-grotesk/500";
+@import "@fontsource/space-grotesk/700";
+
 html, body { margin: 0; }
 /* ===== Paleta „Warsztat z iskrą” ===== */
 .th-theme {
