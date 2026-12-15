@@ -4,6 +4,10 @@ import { Theme } from "@radix-ui/themes";
 import "@radix-ui/themes/styles.css";
 import "./theme.css";
 import App from "./App";
+import { captureUtm, loadPixel } from "./tracking";
+
+captureUtm();
+loadPixel(); // zadziała tylko, jeśli ktoś wcześniej kliknął „Akceptuję”
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

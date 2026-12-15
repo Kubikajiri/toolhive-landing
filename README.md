@@ -18,7 +18,8 @@ Potrzebujesz Node.js (sprawdź w Terminalu: `node -v`; jeśli brak, zainstaluj w
 
 ## Co gdzie jest
 
-- `src/config.ts` – adres formularza (FORM_URL) i e-mail kontaktowy. **Tu wklej swój Formspree.**
+- `src/config.ts` – adres formularza MailerLite (MAILERLITE_FORM_URL), nazwy pól MailerLite, ID Meta Pixela (META_PIXEL_ID) i e-mail kontaktowy.
+- `src/tracking.ts` – zgoda na cookies, Meta Pixel (ładowany dopiero po „Akceptuję”) i odczyt UTM z linku.
 - `src/App.tsx` – treść i układ strony (teksty, sekcje).
 - `src/theme.css` – paleta „Warsztat z iskrą”, fonty, ciemne hero, paski.
 - `public/assets/` – tu wrzuć zdjęcia i wideo: `hero.jpg`, `hero.mp4`, `1.jpg`, `2.jpg`, `3.jpg`, `founder.jpg`.
