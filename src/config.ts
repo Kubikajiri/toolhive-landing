@@ -3,7 +3,7 @@
 /* MailerLite: adres z kodu formularza (Forms → Embedded forms → Embed form → HTML code),
    z atrybutu action="https://assets.mailerlite.com/jsonp/<konto>/forms/<formularz>/subscribe".
    Pusty = formularz pokaże komunikat o błędzie zamiast wysyłać. */
-export const MAILERLITE_FORM_URL = "";
+export const MAILERLITE_FORM_URL = "https://assets.mailerlite.com/jsonp/2871059/forms/206951328949208227/subscribe";
 
 /* Nazwy pól w MailerLite (Subscribers → Fields). Pole puste ("") = nie wysyłamy tej informacji.
    Każde z tych pól musi też być dodane do formularza w MailerLite (może być ukryte). */
