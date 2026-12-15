@@ -1,26 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
 import { Box, Button, Checkbox, Container, Flex, Heading, Link, Section, Text, TextField } from "@radix-ui/themes";
-import { CONTACT_EMAIL, FORM_FIELD, FORM_URL, TURNSTILE_SITE_KEY } from "./config";
-
-/* ===== Cloudflare Turnstile ===== */
-type Turnstile = {
-  render: (el: HTMLElement, opts: Record<string, unknown>) => string;
-  reset: (id?: string) => void;
-  remove: (id?: string) => void;
-};
-declare global { interface Window { turnstile?: Turnstile } }
-let turnstileScript: Promise<void> | null = null;
-function loadTurnstile() {
-  turnstileScript ??= new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-    s.async = true;
-    s.onload = () => resolve();
-    s.onerror = () => { turnstileScript = null; reject(new Error("turnstile")); };
-    document.head.appendChild(s);
-  });
-  return turnstileScript;
-}
+import { CONTACT_EMAIL, MAILERLITE_FORM_URL, ML_FIELD_INTERESTS, ML_FIELD_UTM_CAMPAIGN, ML_FIELD_UTM_MEDIUM, ML_FIELD_UTM_SOURCE } from "./config";
+import { getConsent, getUtm, pixelEnabled, setConsent, trackLead } from "./tracking";
 
 /* Wysyłka szybsza niż to od wejścia na stronę = prawie na pewno bot */
 const MIN_FILL_MS = 2500;
@@ -40,36 +21,32 @@ function Logo({ size = 28 }: { size?: number }) {
   );
 }
 
+/* Kafelki zainteresowań (opcjonalne, można zaznaczyć kilka) */
+const INTERESTS = ["Drewno", "Metal", "Druk 3D", "Naprawy", "Jeszcze nie wiem"];
+
+/* Wysyłka do MailerLite. Ich formularze przyjmują POST z innej domeny i odpowiadają {"success": true}.
+   Gdyby przeglądarka zablokowała odczyt odpowiedzi (CORS), wysyłamy jeszcze raz „na ślepo”. */
+async function sendToMailerLite(data: FormData) {
+  try {
+    const res = await fetch(MAILERLITE_FORM_URL, { method: "POST", body: data, headers: { Accept: "application/json" } });
+    const json = await res.json().catch(() => null) as { success?: boolean } | null;
+    if (!res.ok || json?.success === false) throw new Error(String(res.status));
+  } catch (err) {
+    if (!(err instanceof TypeError)) throw err; // błąd z serwera = prawdziwy błąd
+    await fetch(MAILERLITE_FORM_URL, { method: "POST", body: data, mode: "no-cors" });
+  }
+}
+
 function SignupForm() {
   const [email, setEmail] = useState("");
-  const [consent, setConsent] = useState(false);
+  const [consent, setConsentBox] = useState(false);
+  const [interests, setInterests] = useState<string[]>([]);
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const honeypot = useRef<HTMLInputElement>(null);
   const startedAt = useRef(Date.now());
-  const tsBox = useRef<HTMLDivElement>(null);
-  const tsId = useRef<string | undefined>(undefined);
-  const [token, setToken] = useState("");
 
-  /* Turnstile: zwykle niewidoczny, okienko pojawia się tylko przy podejrzanym ruchu */
-  useEffect(() => {
-    if (!TURNSTILE_SITE_KEY) return;
-    let cancelled = false;
-    loadTurnstile().then(() => {
-      if (cancelled || !tsBox.current || !window.turnstile) return;
-      tsId.current = window.turnstile.render(tsBox.current, {
-        sitekey: TURNSTILE_SITE_KEY,
-        theme: "dark",
-        language: "pl",
-        appearance: "interaction-only",
-        size: "flexible",
-        callback: (t: string) => setToken(t),
-        "expired-callback": () => setToken(""),
-        "error-callback": () => setToken(""),
-      });
-    }).catch(() => {});
-    return () => { cancelled = true; if (tsId.current) window.turnstile?.remove(tsId.current); };
-  }, []);
+  const toggle = (v: string) => setInterests((cur) => cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -77,28 +54,26 @@ function SignupForm() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setMsg({ text: "Podaj poprawny adres e-mail.", ok: false });
     if (!consent) return setMsg({ text: "Zaznacz zgodę, żebyśmy mogli do Ciebie napisać.", ok: false });
     if (Date.now() - startedAt.current < MIN_FILL_MS) return setMsg({ text: "Chwileczkę… spróbuj kliknąć jeszcze raz.", ok: false });
-    if (TURNSTILE_SITE_KEY && !token) return setMsg({ text: "Sprawdzamy, czy nie jesteś botem. Spróbuj za chwilę.", ok: false });
 
     setStatus("sending");
     setMsg(null);
     const data = new FormData();
-    data.append(FORM_FIELD, email.trim());
-    data.append("_gotcha", honeypot.current?.value ?? ""); // Formspree odrzuca zgłoszenia z wypełnionym _gotcha
-    if (token) data.append("cf-turnstile-response", token); // Formspree weryfikuje token po swojej stronie
-    const isGoogle = FORM_URL.includes("docs.google.com");
+    data.append("fields[email]", email.trim());
+    if (ML_FIELD_INTERESTS && interests.length) data.append(`fields[${ML_FIELD_INTERESTS}]`, interests.join(", "));
+    const utm = getUtm();
+    if (ML_FIELD_UTM_SOURCE && utm.utm_source) data.append(`fields[${ML_FIELD_UTM_SOURCE}]`, utm.utm_source);
+    if (ML_FIELD_UTM_MEDIUM && utm.utm_medium) data.append(`fields[${ML_FIELD_UTM_MEDIUM}]`, utm.utm_medium);
+    if (ML_FIELD_UTM_CAMPAIGN && utm.utm_campaign) data.append(`fields[${ML_FIELD_UTM_CAMPAIGN}]`, utm.utm_campaign);
+    data.append("ml-submit", "1");
+    data.append("anticsrf", "true");
     try {
-      const res = await fetch(FORM_URL, {
-        method: "POST",
-        body: data,
-        headers: isGoogle ? {} : { Accept: "application/json" },
-        mode: isGoogle ? "no-cors" : "cors",
-      });
-      if (!isGoogle && !res.ok) throw new Error(String(res.status));
+      if (!MAILERLITE_FORM_URL) throw new Error("brak MAILERLITE_FORM_URL w config.ts");
+      await sendToMailerLite(data);
+      trackLead();
       setStatus("done");
-      setMsg({ text: "Dzięki! Napiszemy do Ciebie przed otwarciem.", ok: true });
+      setMsg(null); // komunikat sukcesu jest w ramce powyżej
     } catch {
       setStatus("idle");
-      if (tsId.current) { window.turnstile?.reset(tsId.current); setToken(""); } // token jest jednorazowy
       setMsg({ text: "Ups, nie udało się wysłać. Spróbuj ponownie za chwilę.", ok: false });
     }
   }
@@ -108,7 +83,7 @@ function SignupForm() {
       {status === "done" ? (
         <Box p="4" style={{ border: "2px solid var(--brass)", background: "color-mix(in srgb, var(--brass) 10%, transparent)" }}>
           <Text size="4" style={{ color: "#fff" }}>
-            <strong style={{ color: "var(--brass-300)" }}>Jesteś na liście!</strong> Napiszemy, gdy tylko otworzymy drzwi warsztatu.
+            <strong style={{ color: "var(--brass-300)" }}>Prawie gotowe!</strong> Wysłaliśmy Ci maila z linkiem. Kliknij go, a napiszemy, gdy tylko otworzymy drzwi warsztatu.
           </Text>
         </Box>
       ) : (
@@ -124,17 +99,26 @@ function SignupForm() {
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="2.2" /></svg>
             </Button>
           </Flex>
+          {ML_FIELD_INTERESTS && (
+            <fieldset className="interests">
+              <legend>Co Cię ciągnie? <span>(opcjonalnie, możesz kilka)</span></legend>
+              <div>
+                {INTERESTS.map((v) => (
+                  <button key={v} type="button" className="chip" aria-pressed={interests.includes(v)} onClick={() => toggle(v)}>{v}</button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           {/* Pułapka na boty: schowana poza ekranem (nie "hidden", bo boty pomijają ukryte pola) */}
           <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}>
             <label htmlFor="website">Zostaw to pole puste</label>
             <input ref={honeypot} id="website" type="text" name="website" tabIndex={-1} autoComplete="off" />
           </div>
-          <div ref={tsBox} style={{ marginTop: TURNSTILE_SITE_KEY ? ".75rem" : 0 }} />
           <Text as="label" size="2" mt="4" style={{ display: "flex", gap: ".75rem", alignItems: "flex-start", color: "#a8a29e", cursor: "pointer" }}>
-            <Checkbox size="3" checked={consent} onCheckedChange={(v) => setConsent(v === true)} style={{ marginTop: 2 }} />
+            <Checkbox size="3" checked={consent} onCheckedChange={(v) => setConsentBox(v === true)} style={{ marginTop: 2 }} />
             <span>
               Zgadzam się na przetwarzanie mojego adresu e-mail przez ToolHive (Gdynia) w celu poinformowania mnie o otwarciu warsztatu.
-              Zgodę mogę wycofać w każdej chwili, pisząc na <Link href={`mailto:${CONTACT_EMAIL}`} underline="always">{CONTACT_EMAIL}</Link>.
+              Zgodę mogę wycofać w każdej chwili, klikając link w mailu lub pisząc na <Link href={`mailto:${CONTACT_EMAIL}`} underline="always">{CONTACT_EMAIL}</Link>.
               Szczegóły w <Link href={`${BASE}polityka-prywatnosci/`} underline="always">polityce prywatności</Link>.
             </span>
           </Text>
@@ -145,6 +129,39 @@ function SignupForm() {
         {msg?.text}
       </Text>
     </form>
+  );
+}
+
+/* ===== Baner cookies: Pixel ładuje się tylko po „Akceptuję”. Oba przyciski równie widoczne (wymóg UODO/EROD). ===== */
+const OPEN_COOKIES = "th-open-cookies";
+function CookieBanner() {
+  const [open, setOpen] = useState(() => pixelEnabled() && getConsent() === null);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_COOKIES, show);
+    return () => window.removeEventListener(OPEN_COOKIES, show);
+  }, []);
+  if (!open || !pixelEnabled()) return null;
+  const choose = (v: "granted" | "denied") => { setOpen(false); setConsent(v); };
+  return (
+    <div className="cookie-banner" role="dialog" aria-modal="false" aria-labelledby="cookie-title">
+      <Container size="4">
+        <Flex direction={{ initial: "column", md: "row" }} gap="4" align={{ md: "center" }} justify="between">
+          <Box style={{ maxWidth: "48rem" }}>
+            <Text as="p" id="cookie-title" weight="bold" size="3">Ciasteczka reklamowe</Text>
+            <Text as="p" size="2" mt="1">
+              Za Twoją zgodą użyjemy Meta Pixel (Facebook, Instagram), żeby sprawdzić, które reklamy przyprowadzają ludzi do warsztatu.
+              Bez zgody strona działa tak samo. Zdanie zmienisz w każdej chwili w stopce.{" "}
+              <Link href={`${BASE}polityka-prywatnosci/#cookies`} underline="always">Więcej</Link>
+            </Text>
+          </Box>
+          <Flex gap="3" flexShrink="0">
+            <Button size="3" variant="outline" className="cookie-btn" onClick={() => choose("denied")}>Odrzucam</Button>
+            <Button size="3" variant="outline" className="cookie-btn" onClick={() => choose("granted")}>Akceptuję</Button>
+          </Flex>
+        </Flex>
+      </Container>
+    </div>
   );
 }
 
@@ -298,6 +315,7 @@ function Footer() {
           </div>
           <Text as="p" size="1" mt="8" className="muted" style={{ paddingTop: "1.5rem", borderTop: "1px solid color-mix(in srgb, var(--cream) 15%, transparent)" }}>
             © {new Date().getFullYear()} ToolHive. Wszystkie prawa zastrzeżone. · <Link href={`${BASE}polityka-prywatnosci/`} underline="always" style={{ color: "inherit" }}>Polityka prywatności</Link>
+            {pixelEnabled() && <> · <button type="button" className="link-btn" onClick={() => window.dispatchEvent(new Event(OPEN_COOKIES))}>Ustawienia cookies</button></>}
           </Text>
         </Container>
       </footer>
@@ -311,6 +329,7 @@ export default function App() {
       <Hero />
       <main><Benefits /></main>
       <Footer />
+      <CookieBanner />
     </>
   );
 }
