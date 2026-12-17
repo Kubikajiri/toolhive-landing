@@ -262,7 +262,7 @@ function Benefits() {
           <Box>
             <Heading as="h2" className="display" style={{ fontSize: "clamp(2.25rem, 5vw, 3rem)", color: "var(--walnut)" }}>Cześć, jestem Jerzy</Heading>
             <Text as="p" size="4" mt="5" style={{ lineHeight: 1.65, maxWidth: "65ch" }}>
-              Gdynianin, na co dzień konsultant w korporacji, po godzinach majsterkowicz. Zaczynałem od drewnianej szopki zrobionej z tatą na Wigilię, a dziś lepię z gliny.
+              Urodzony w Trójmieście, na co dzień pracuję w korporacji, po godzinach uwielbiam tworzyć rzeczy z gliny i majsterkować.
             </Text>
             <Text as="p" size="4" mt="4" style={{ lineHeight: 1.65, maxWidth: "65ch" }}>
               Widziałem, jak znajomi rezygnują z pasji przez brak miejsca, czasu i narzędzi. Dlatego tworzę ToolHive: warsztat, w którym poczujesz się jak na siłowni z kumplami.
@@ -304,7 +304,7 @@ function Footer() {
             <Box>
               <Heading as="h2" className="eyebrow muted" style={{ fontFamily: "inherit" }}>Obserwuj</Heading>
               <Flex gap="3" mt="3">
-                <a className="social" href="https://instagram.com/toolhive.gdynia" target="_blank" rel="noopener" aria-label="Instagram">
+                <a className="social" href="https://www.instagram.com/toolhive1/ target="_blank" rel="noopener" aria-label="Instagram">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg>
                 </a>
                 <a className="social" href="https://facebook.com/toolhive.gdynia" target="_blank" rel="noopener" aria-label="Facebook">
