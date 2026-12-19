@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
 import { Box, Button, Checkbox, Container, Flex, Heading, Link, Section, Text, TextField } from "@radix-ui/themes";
-import { CONTACT_EMAIL, MAILERLITE_FORM_URL, ML_FIELD_INTERESTS, ML_FIELD_UTM_CAMPAIGN, ML_FIELD_UTM_MEDIUM, ML_FIELD_UTM_SOURCE } from "./config";
+import { CONTACT_EMAIL, MAILERLITE_FORM_URL, ML_FIELD_CITY, ML_FIELD_INTERESTS, ML_FIELD_UTM_CAMPAIGN, ML_FIELD_UTM_MEDIUM, ML_FIELD_UTM_SOURCE } from "./config";
 import { getConsent, getUtm, pixelEnabled, setConsent, trackLead } from "./tracking";
 
 /* Wysyłka szybsza niż to od wejścia na stronę = prawie na pewno bot */
@@ -24,6 +24,10 @@ function Logo({ size = 28 }: { size?: number }) {
 /* Kafelki zainteresowań (opcjonalne, można zaznaczyć kilka) */
 const INTERESTS = ["Drewno", "Metal", "Druk 3D", "Naprawy", "Jeszcze nie wiem"];
 
+/* Miasto (opcjonalne): najpierw Trójmiasto, potem największe miasta Polski alfabetycznie */
+const CITIES_TRICITY = ["Gdańsk", "Gdynia", "Sopot"];
+const CITIES_OTHER = ["Białystok", "Bydgoszcz", "Katowice", "Kraków", "Lublin", "Łódź", "Poznań", "Szczecin", "Warszawa", "Wrocław"];
+
 /* Wysyłka do MailerLite. Ich formularze przyjmują POST z innej domeny i odpowiadają {"success": true}.
    Gdyby przeglądarka zablokowała odczyt odpowiedzi (CORS), wysyłamy jeszcze raz „na ślepo”. */
 async function sendToMailerLite(data: FormData) {
@@ -41,6 +45,7 @@ function SignupForm() {
   const [email, setEmail] = useState("");
   const [consent, setConsentBox] = useState(false);
   const [interests, setInterests] = useState<string[]>([]);
+  const [city, setCity] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const honeypot = useRef<HTMLInputElement>(null);
@@ -60,6 +65,7 @@ function SignupForm() {
     const data = new FormData();
     data.append("fields[email]", email.trim());
     if (ML_FIELD_INTERESTS && interests.length) data.append(`fields[${ML_FIELD_INTERESTS}]`, interests.join(", "));
+    if (ML_FIELD_CITY && city) data.append(`fields[${ML_FIELD_CITY}]`, city);
     const utm = getUtm();
     if (ML_FIELD_UTM_SOURCE && utm.utm_source) data.append(`fields[${ML_FIELD_UTM_SOURCE}]`, utm.utm_source);
     if (ML_FIELD_UTM_MEDIUM && utm.utm_medium) data.append(`fields[${ML_FIELD_UTM_MEDIUM}]`, utm.utm_medium);
@@ -108,6 +114,17 @@ function SignupForm() {
                 ))}
               </div>
             </fieldset>
+          )}
+          {ML_FIELD_CITY && (
+            <div className="city">
+              <label htmlFor="city">Skąd jesteś? <span>(opcjonalnie)</span></label>
+              <select id="city" value={city} onChange={(e) => setCity(e.target.value)} autoComplete="address-level2">
+                <option value="">Wybierz miasto</option>
+                <optgroup label="Trójmiasto">{CITIES_TRICITY.map((c) => <option key={c}>{c}</option>)}</optgroup>
+                <optgroup label="Inne duże miasta">{CITIES_OTHER.map((c) => <option key={c}>{c}</option>)}</optgroup>
+                <option value="Inne">Inne miasto</option>
+              </select>
+            </div>
           )}
           {/* Pułapka na boty: schowana poza ekranem (nie "hidden", bo boty pomijają ukryte pola) */}
           <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}>

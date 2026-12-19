@@ -8,6 +8,7 @@ export const MAILERLITE_FORM_URL = "https://assets.mailerlite.com/jsonp/2871059/
 /* Nazwy pól w MailerLite (Subscribers → Fields). Pole puste ("") = nie wysyłamy tej informacji.
    Każde z tych pól musi też być dodane do formularza w MailerLite (może być ukryte). */
 export const ML_FIELD_INTERESTS = "zainteresowania";
+export const ML_FIELD_CITY = "city"; // wbudowane pole „Miasto” w MailerLite
 export const ML_FIELD_UTM_SOURCE = "utm_source";
 export const ML_FIELD_UTM_MEDIUM = "utm_medium";
 export const ML_FIELD_UTM_CAMPAIGN = "utm_campaign";
