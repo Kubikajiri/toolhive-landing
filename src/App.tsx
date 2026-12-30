@@ -298,7 +298,6 @@ function Footer() {
               <Heading as="h2" className="eyebrow muted" style={{ fontFamily: "inherit" }}>Kontakt</Heading>
               <Flex direction="column" gap="1" mt="3">
                 <Link href={`mailto:${CONTACT_EMAIL}`} underline="hover" className="tap">{CONTACT_EMAIL}</Link>
-                <Text className="muted">Trójmiasto (adres podamy przed otwarciem)</Text>
               </Flex>
             </Box>
             <Box>
