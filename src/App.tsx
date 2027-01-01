@@ -262,7 +262,7 @@ function Benefits() {
           <Box>
             <Heading as="h2" className="display" style={{ fontSize: "clamp(2.25rem, 5vw, 3rem)", color: "var(--walnut)" }}>Cześć, jestem Jerzy</Heading>
             <Text as="p" size="4" mt="5" style={{ lineHeight: 1.65, maxWidth: "65ch" }}>
-              Urodzony w Trójmieście, na co dzień pracuję w korporacji, po godzinach uwielbiam tworzyć rzeczy z gliny i majsterkować.
+              Na co dzień pracuję w korporacji, a po godzinach uwielbiam tworzyć rzeczy z gliny i majsterkować.
             </Text>
             <Text as="p" size="4" mt="4" style={{ lineHeight: 1.65, maxWidth: "65ch" }}>
               Widziałem, jak znajomi rezygnują z pasji przez brak miejsca, czasu i narzędzi. Dlatego tworzę ToolHive: warsztat, w którym poczujesz się jak na siłowni z kumplami.
@@ -292,7 +292,7 @@ function Footer() {
           <div style={{ display: "grid", gap: "2.5rem", gridTemplateColumns: "repeat(auto-fit, minmax(14rem, 1fr))" }}>
             <Box>
               <Text as="p" className="display" style={{ fontSize: "1.5rem", color: "var(--cream)" }}>Tool<span className="text-brass">Hive</span></Text>
-              <Text as="p" size="2" mt="2" className="muted">Otwarty warsztat dla każdego.<br />Trójmiasto.</Text>
+              <Text as="p" size="2" mt="2" className="muted">Otwarty warsztat dla każdego.</Text>
             </Box>
             <Box>
               <Heading as="h2" className="eyebrow muted" style={{ fontFamily: "inherit" }}>Kontakt</Heading>
